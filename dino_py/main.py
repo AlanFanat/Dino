@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import argparse
 import math
 import random
 import sys
@@ -223,13 +224,21 @@ def handle_key_event(event: Any) -> None:
                 state.gen_player_temp = state.pop.gen_players[state.up_to_gen].clone_for_replay()
 
 
-def run(max_frames: int | None = None) -> None:
+def run(
+    max_frames: int | None = None,
+    mode: str = "baseline",
+    seed: int | None = None,
+) -> None:
     """Initialize pygame and run the DinoGame NEAT loop."""
+    state.set_mode(mode)
+    if seed is not None:
+        random.seed(seed)
+
     pygame.init()
     state.width = WINDOW_WIDTH
     state.height = WINDOW_HEIGHT
     screen = pygame.display.set_mode((state.width, state.height))
-    pygame.display.set_caption("Dino Game AI (NEAT)")
+    pygame.display.set_caption(f"Dino Game AI (NEAT) - {mode}")
 
     clock = pygame.time.Clock()
     large_font = pygame.font.SysFont(None, 44)
@@ -291,5 +300,23 @@ def run(max_frames: int | None = None) -> None:
     pygame.quit()
 
 
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="DinoGame NEAT (Python + pygame)")
+    parser.add_argument(
+        "--mode",
+        choices=sorted(state.MODE_PRESETS),
+        default="baseline",
+        help="Behavior preset (baseline = strict 1-to-1 with original .pde)",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Optional random seed for reproducibility",
+    )
+    return parser.parse_args()
+
+
 if __name__ == "__main__":
-    run()
+    args = parse_args()
+    run(mode=args.mode, seed=args.seed)

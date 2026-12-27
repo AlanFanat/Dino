@@ -9,6 +9,14 @@ from .ground import Ground
 from .obstacle import Obstacle
 
 
+def _bird_cause(bird_type: int) -> str:
+    if bird_type == 0:
+        return "low_bird"
+    if bird_type == 1:
+        return "mid_bird"
+    return "high_bird"
+
+
 class Player:
     def __init__(self) -> None:
         self.fitness: float = 0.0
@@ -44,6 +52,7 @@ class Player:
         self.local_random_addition: int = 0
 
         self.duck: bool = False
+        self.death_cause: str | None = None
 
     def show(self, surface: Any) -> None:
         """Draw the dino sprite according to its current animation state."""
@@ -86,6 +95,8 @@ class Player:
 
         for obs in obstacles:
             if obs.collided(state.player_xpos, self.pos_y + run_h / 2, run_w * 0.5, run_h):
+                if not self.dead:
+                    self.death_cause = "cactus"
                 self.dead = True
 
         for bird in birds:
@@ -93,15 +104,21 @@ class Player:
                 if bird.collided(
                     state.player_xpos, self.pos_y + duck_h / 2, duck_w * 0.8, duck_h
                 ):
+                    if not self.dead:
+                        self.death_cause = _bird_cause(bird.type_of_bird)
                     self.dead = True
             else:
                 if bird.collided(
                     state.player_xpos, self.pos_y + run_h / 2, run_w * 0.5, run_h
                 ):
+                    if not self.dead:
+                        self.death_cause = _bird_cause(bird.type_of_bird)
                     self.dead = True
 
     def jump(self, big_jump: bool) -> None:
         if self.pos_y == 0:
+            if state.fix_init_and_fitness:
+                self.duck = False
             if big_jump:
                 self.gravity = 1.0
                 self.vel_y = 20.0
@@ -189,6 +206,18 @@ class Player:
             else:
                 gap = min_dist - closest_dist
                 self.vision[6] = 0.0 if gap == 0 else 1.0 / gap
+
+        if state.normalize_vision:
+            # Scale raw pixel values into ~[0, 1] so sigmoid(-4.9 * x) does not saturate
+            if self.vision[0] != 0.0:
+                self.vision[0] = min(2.0, self.vision[0] * 10.0)
+            self.vision[1] /= 120.0
+            self.vision[2] /= 120.0
+            self.vision[3] /= 180.0
+            self.vision[4] /= 20.0
+            self.vision[5] /= 200.0
+            if self.vision[6] != 0.0:
+                self.vision[6] = min(2.0, self.vision[6] * 100.0)
 
     def think(self) -> None:
         """Feed vision through the brain and convert outputs into an action."""

@@ -240,12 +240,12 @@ class Genome:
 
         # Note: original code checks < 0.08 (comment says 5%)
         rand2 = random.random()
-        if rand2 < 0.08:
+        if rand2 < state.prob_add_connection:
             self.add_connection(innovation_history)
 
         # Note: original code checks < 0.02 (comment says 1%)
         rand3 = random.random()
-        if rand3 < 0.02:
+        if rand3 < state.prob_add_node:
             self.add_node(innovation_history)
 
     def crossover(self, parent2: Genome) -> Genome:
@@ -365,8 +365,24 @@ class Genome:
                 node_poses.append(Vec2(x, y))
                 node_numbers.append(node.number)
 
-        # draw connections (matches Genome.pde where final color is based on weight sign)
+        # draw connections (disabled genes drawn faint gray when enabled in mode preset)
+        if state.draw_disabled_gray:
+            for gene in self.genes:
+                if gene.enabled:
+                    continue
+                from_pos = node_poses[node_numbers.index(gene.from_node.number)]
+                to_pos = node_poses[node_numbers.index(gene.to_node.number)]
+                pygame.draw.line(
+                    surface,
+                    (170, 170, 170),
+                    (int(from_pos.x), int(from_pos.y)),
+                    (int(to_pos.x), int(to_pos.y)),
+                    1,
+                )
+
         for gene in self.genes:
+            if state.draw_disabled_gray and not gene.enabled:
+                continue
             from_pos = node_poses[node_numbers.index(gene.from_node.number)]
             to_pos = node_poses[node_numbers.index(gene.to_node.number)]
             color = (255, 0, 0) if gene.weight > 0 else (0, 0, 255)

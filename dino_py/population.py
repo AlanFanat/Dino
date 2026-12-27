@@ -26,7 +26,11 @@ class Population:
         for i in range(size):
             self.pop.append(Player())
             self.pop[i].brain.generate_network()
+            for _ in range(state.initial_connections):
+                self.pop[i].brain.add_connection(self.innovation_history)
             self.pop[i].brain.mutate(self.innovation_history)
+            if state.fix_init_and_fitness:
+                self.pop[i].brain.generate_network()
 
     def update_alive(self, surface: Any = None) -> None:
         """Update and optionally draw all alive players."""
@@ -52,8 +56,9 @@ class Population:
 
         if temp_best.score > self.best_score:
             self.gen_players.append(temp_best.clone_for_replay())
-            print("old best:", self.best_score)
-            print("new best:", temp_best.score)
+            if not state.quiet_evolution:
+                print("old best:", self.best_score)
+                print("new best:", temp_best.score)
             self.best_score = temp_best.score
             self.best_player = temp_best.clone_for_replay()
 
@@ -70,25 +75,28 @@ class Population:
         self.kill_stale_species()
         self.kill_bad_species()
 
-        print(
-            "generation",
-            self.gen,
-            "Number of mutations",
-            len(self.innovation_history),
-            f"species: {len(self.species)}",
-            "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<",
-        )
+        if not state.quiet_evolution:
+            print(
+                "generation",
+                self.gen,
+                "Number of mutations",
+                len(self.innovation_history),
+                f"species: {len(self.species)}",
+                "<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<",
+            )
 
         average_sum = self.get_avg_fitness_sum()
         children: list[Player] = []
-        print("Species:")
+        if not state.quiet_evolution:
+            print("Species:")
         for sp in self.species:
-            print("best unadjusted fitness:", sp.best_fitness)
-            parts = [
-                f"player {i} fitness: {p.fitness} score {p.score}"
-                for i, p in enumerate(sp.players)
-            ]
-            print(" ".join(parts))
+            if not state.quiet_evolution:
+                print("best unadjusted fitness:", sp.best_fitness)
+                parts = [
+                    f"player {i} fitness: {p.fitness} score {p.score}"
+                    for i, p in enumerate(sp.players)
+                ]
+                print(" ".join(parts))
             assert sp.champ is not None
             children.append(sp.champ.clone())
 
@@ -126,8 +134,9 @@ class Population:
                 self.species.append(Species(player))
 
     def calculate_fitness(self) -> None:
-        """Calculate fitness of players (starts at index 1 to match original Population.pde)."""
-        for i in range(1, len(self.pop)):
+        """Calculate fitness of players (starts at index 1 in baseline mode)."""
+        start_idx = 0 if state.fix_init_and_fitness else 1
+        for i in range(start_idx, len(self.pop)):
             self.pop[i].calculate_fitness()
 
     def sort_species(self) -> None:
